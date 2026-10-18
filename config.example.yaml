@@ -1,0 +1,42 @@
+# Copy to config.yaml and edit. Relative paths are relative to this file.
+
+smtp:
+  host: smtp.gmail.com
+  port: 587                         # STARTTLS. (Or port: 465 with ssl: true)
+  user: your.name@gmail.com
+  password_env: DELTA_SMTP_PASSWORD # read from the environment or from .env next to this file
+  to: your.name@gmail.com           # a single address or a list
+  # from: your.name@gmail.com       # defaults to 'user'
+
+# data_dir: data                    # SQLite database with state and snapshot history
+# log_dir: logs                     # delta.log (rotated at 2 MB, 5 files kept)
+# log_level: INFO                   # DEBUG logs every fetch detail; '-v' does the same for one run
+
+# Defaults for every target; each target can override them.
+defaults:
+  every: 1h                         # how often to check: 90s, 15m, 1h, 1h30m, 1d, 1w
+  fail_threshold: 3                 # email after this many failed checks in a row (and again on recovery)
+  timeout: 30                       # seconds
+
+targets:
+  # Watch one element. Find a selector with your browser's DevTools
+  # (right-click the element > Inspect), then try it with: delta test <name>
+  - name: kernel-release
+    url: https://www.kernel.org/
+    selector: "#latest_link"
+    every: 6h
+
+  # No selector: compare all visible text on the page.
+  # - name: win11-release-info
+  #   url: https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information
+
+  # Page whose content is built by JavaScript: render it in headless Chromium.
+  # With a selector, the browser waits for that element to appear.
+  # - name: product-price
+  #   url: https://shop.example.com/product/123
+  #   selector: ".product-price"
+  #   render: true
+  #   wait: 2s                      # optional extra wait after the page loads
+  #   every: 30m
+  #   headers:                      # optional extra HTTP headers
+  #     Accept-Language: nb-NO
