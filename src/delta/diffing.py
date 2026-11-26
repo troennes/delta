@@ -27,6 +27,15 @@ def is_small(old: str, new: str) -> bool:
     )
 
 
+def has_new_lines(old: str, new: str) -> bool:
+    """True if the new text has a line not present anywhere in the old text.
+
+    Edited lines count; lines that were only removed or moved do not.
+    """
+    old_lines = set(old.splitlines())
+    return any(line not in old_lines for line in new.splitlines())
+
+
 def compute_change(old: str, new: str, context: int = 2) -> Change:
     old_lines, new_lines = old.splitlines(), new.splitlines()
     diff = list(difflib.unified_diff(old_lines, new_lines, lineterm="", n=context))[2:]  # drop ---/+++ headers

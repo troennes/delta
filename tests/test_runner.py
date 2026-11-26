@@ -86,6 +86,38 @@ def test_large_change_uses_diff(env, server):
     assert "background:#dafbe1" in html
 
 
+@pytest.mark.parametrize("old,new", [
+    (["a", "b", "c"], ["a", "c"]),        # removed only
+    (["a", "b", "c"], ["c", "a", "b"]),   # reordered only
+])
+def test_notify_on_added_silences_removals(env, server, old, new):
+    cfg, store, mailer, _ = env
+    cfg.target("whole").notify_on = "added"
+    runner = Runner(cfg, store, mailer)
+    server.set("/item", "<body>" + "".join(f"<p>{x}</p>" for x in old) + "</body>")
+    runner.run(only=["whole"], now=T0)
+    server.set("/item", "<body>" + "".join(f"<p>{x}</p>" for x in new) + "</body>")
+    s = runner.run(only=["whole"], force=True, now=T0 + timedelta(hours=1))
+    assert mailer.sent == [] and s.suppressed == ["whole"] and s.changed == []
+    # The new text is stored, so the next diff is against the current page.
+    assert store.latest_snapshot("whole").content == "\n".join(new)
+
+
+@pytest.mark.parametrize("new", [
+    ["a", "b", "c", "d"],   # line added
+    ["a", "B", "c"],        # line edited in place
+])
+def test_notify_on_added_emails_new_lines(env, server, new):
+    cfg, store, mailer, _ = env
+    cfg.target("whole").notify_on = "added"
+    runner = Runner(cfg, store, mailer)
+    server.set("/item", "<body><p>a</p><p>b</p><p>c</p></body>")
+    runner.run(only=["whole"], now=T0)
+    server.set("/item", "<body>" + "".join(f"<p>{x}</p>" for x in new) + "</body>")
+    s = runner.run(only=["whole"], force=True, now=T0 + timedelta(hours=1))
+    assert len(mailer.sent) == 1 and s.changed == ["whole"]
+
+
 def test_scheduling_respects_interval(env):
     cfg, store, mailer, server = env
     runner = Runner(cfg, store, mailer)

@@ -17,6 +17,8 @@ defaults:
   every: 1h                         # how often to check: 90s, 15m, 1h, 1h30m, 1d, 1w
   fail_threshold: 3                 # email after this many failed checks in a row (and again on recovery)
   timeout: 30                       # seconds
+  # notify_on: any                  # any | added (only email when the new text has new lines;
+                                    #   removals are stored silently. Good for tour date lists)
 
 targets:
   # Watch one element. Find a selector with your browser's DevTools

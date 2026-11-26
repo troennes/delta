@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .config import Config, Target, format_interval
-from .diffing import compute_change
+from .diffing import compute_change, has_new_lines
 from .extract import ExtractError, extract_text
 from .fetch import FetchError, FetchResult, fetch
 from .logsetup import target_context
@@ -33,6 +33,7 @@ class RunSummary:
     checked: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     changed: list[str] = field(default_factory=list)
+    suppressed: list[str] = field(default_factory=list)  # changed, but no email because of notify_on
     baseline: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
     notify_errors: list[str] = field(default_factory=list)
@@ -91,8 +92,9 @@ class Runner:
                 summary.checked.append(target.name)
                 self.check(target, state, check_time, summary)
         log.info(
-            "run done in %.1fs: %d checked, %d changed, %d baseline, %d failed, %d not due%s",
-            time.monotonic() - start, len(summary.checked), len(summary.changed), len(summary.baseline),
+            "run done in %.1fs: %d checked, %d changed, %d silent, %d baseline, %d failed, %d not due%s",
+            time.monotonic() - start, len(summary.checked), len(summary.changed), len(summary.suppressed),
+            len(summary.baseline),
             len(summary.failed), len(summary.skipped),
             f", {len(summary.notify_errors)} email error(s)" if summary.notify_errors else "",
         )
@@ -163,6 +165,12 @@ class Runner:
             log.info("unchanged since %s", previous.taken_at.astimezone().isoformat(timespec="seconds"))
             return
         change = compute_change(previous.content, text)
+        if target.notify_on == "added" and not has_new_lines(previous.content, text):
+            sid = self.store.add_snapshot(target.name, text, url, now)
+            summary.suppressed.append(target.name)
+            log.info("changed but nothing added: -%d lines; stored snapshot #%d, no email (notify_on: added)",
+                     change.removed, sid)
+            return
         log.info("CHANGED: +%d / -%d lines%s", change.added, change.removed,
                  f" ({previous.content!r} -> {text!r})" if change.small else "")
         msg = change_message(target, url, change, previous.taken_at, now)

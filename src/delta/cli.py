@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .config import Config, ConfigError, Target, format_interval, load_config, parse_interval
-from .diffing import compute_change, render_text
+from .diffing import compute_change, has_new_lines, render_text
 from .extract import ExtractError, extract_text
 from .fetch import FetchError, fetch
 from .logsetup import setup_logging, target_context
@@ -102,6 +102,8 @@ def cmd_test(config: Config, args: argparse.Namespace) -> int:
         else:
             print(f"# DIFFERS from stored snapshot #{last.id} ({local_time(last.taken_at)}):", file=sys.stderr)
             print(render_text(compute_change(last.content, text)), file=sys.stderr)
+            if target.notify_on == "added" and not has_new_lines(last.content, text):
+                print("# nothing added, so a real check would not email (notify_on: added)", file=sys.stderr)
     return 0
 
 

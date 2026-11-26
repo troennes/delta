@@ -79,6 +79,7 @@ class Target:
     timeout: float = 30.0
     headers: dict[str, str] = field(default_factory=dict)
     wait: float = 0.0  # extra seconds to wait after load (render only)
+    notify_on: str = "any"  # "any", or "added": email only when the new text has lines the old one lacked
 
 
 @dataclass
@@ -167,7 +168,8 @@ def _parse_smtp(data: dict) -> SmtpConfig:
     )
 
 
-TARGET_KEYS = {"name", "url", "selector", "render", "every", "fail_threshold", "timeout", "headers", "wait"}
+TARGET_KEYS = {"name", "url", "selector", "render", "every", "fail_threshold", "timeout", "headers", "wait", "notify_on"}
+NOTIFY_ON = ("any", "added")
 
 
 def _parse_target(data: dict, defaults: dict, index: int) -> Target:
@@ -191,6 +193,9 @@ def _parse_target(data: dict, defaults: dict, index: int) -> Target:
     if threshold < 1:
         raise ConfigError(f"{where}: fail_threshold must be >= 1")
     headers = _require_mapping(f"{where}.headers", merged.get("headers"))
+    notify_on = str(merged.get("notify_on", "any")).lower()
+    if notify_on not in NOTIFY_ON:
+        raise ConfigError(f"{where}: notify_on must be one of {', '.join(NOTIFY_ON)}, not {merged['notify_on']!r}")
     try:
         every = parse_interval(merged.get("every", "1h"))
         wait = parse_interval(merged["wait"]) if merged.get("wait") else 0
@@ -206,6 +211,7 @@ def _parse_target(data: dict, defaults: dict, index: int) -> Target:
         timeout=float(merged.get("timeout", 30)),
         headers={str(k): str(v) for k, v in headers.items()},
         wait=float(wait),
+        notify_on=notify_on,
     )
 
 

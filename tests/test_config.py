@@ -39,11 +39,13 @@ smtp:
 defaults:
   every: 2h
   fail_threshold: 5
+  notify_on: added
 targets:
   - name: a
     url: https://example.com/a
     selector: ".price"
     every: 15m
+    notify_on: any
   - name: b
     url: https://example.com/b
     render: true
@@ -61,6 +63,7 @@ def test_full_config(tmp_path, monkeypatch):
     a, b = cfg.targets
     assert (a.every, a.selector, a.fail_threshold, a.render) == (900, ".price", 5, False)
     assert (b.every, b.render, b.wait, b.headers) == (7200, True, 3.0, {"Cookie": "x=1"})
+    assert (a.notify_on, b.notify_on) == ("any", "added")
     assert cfg.data_dir == tmp_path / "data" and cfg.log_dir == tmp_path / "logs"
 
 
@@ -83,6 +86,7 @@ def test_missing_password(tmp_path, monkeypatch):
     ("targets:\n  - {name: a, url: https://x}\n  - {name: a, url: https://y}\n", "duplicate"),
     ("targets:\n  - {name: a, url: https://x, selector: 'p[['}\n", "invalid CSS selector"),
     ("targets:\n  - {name: a, url: https://x, every: soon}\n", "target 'a'.*invalid interval"),
+    ("targets:\n  - {name: a, url: https://x, notify_on: removed}\n", "notify_on must be one of any, added"),
     ("targets: [\n", "invalid YAML"),
     ("bogus: 1\n", "unknown key"),
 ])

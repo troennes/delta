@@ -98,8 +98,14 @@ crontab -e
 |---|---|
 | First check of a target | none, the baseline is stored |
 | Visible text changed | **change** email. Short values (≤ 3 lines) show `Old: … / New: …`; longer text shows a diff of the changed lines. Plain text and HTML versions. |
+| Visible text changed, target has `notify_on: added`, and no line is new (lines only removed or reordered) | none, the new snapshot is stored silently |
 | Fetch failed `fail_threshold` times in a row (HTTP error, timeout, selector matches nothing, empty page) | one **failure** email |
 | Target works again after a failure email | one **recovered** email |
+
+`notify_on: added` suits lists that shrink on their own, such as tour dates that drop off once
+they have passed. An email is sent only when the new text has a line that was not in the old
+text, including a line that was edited in place (a new venue, "Sold out"). The email still
+shows the full diff. Silent changes are logged and kept in `delta history`.
 
 A selector that stops matching, for example after a site redesign, counts as a **failure**,
 not as the content being deleted.
